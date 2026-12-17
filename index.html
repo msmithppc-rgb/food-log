@@ -210,7 +210,7 @@ function fromOFF(h){
   const p=per('proteins'),c=per('carbohydrates'),f=per('fat');
   if(k==null||p==null||c==null||f==null)return null;
   const name=(h.product_name_en||h.product_name||'').trim();if(!name)return null;
-  const brands=Array.isArray(h.brands)?h.brands.join(', '):(h.brands||'');
+  const brands=(Array.isArray(h.brands)?h.brands.join(', '):(h.brands||'')).replace(/\b[a-z]{2}:/g,'');
   const por=[];
   if(sq&&sq>0)por.push([h.serving_size?String(h.serving_size).trim():Math.round(sq)+' g',r1(sq)]);
   if(num(h.product_quantity)>0&&(!sq||Math.abs(num(h.product_quantity)-sq)>1))por.push(['whole package',r1(num(h.product_quantity))]);
@@ -218,18 +218,20 @@ function fromOFF(h){
 }
 const FIELDS='code,product_name,product_name_en,brands,nutriments,serving_size,serving_quantity,product_quantity';
 async function offSearch(q){
-  // newer search service first, older endpoint as a fallback
+  // main search sorts by popularity, which puts real products first; the newer search service is the fallback
+  let list;
   try{
-    const r=await fetch('https://search.openfoodfacts.org/search?q='+encodeURIComponent(q)+'&page_size=30&langs=en&fields='+FIELDS);
-    if(!r.ok)throw r.status;
-    const j=await r.json();
-    return (j.hits||[]).map(fromOFF).filter(Boolean);
-  }catch(e){
     const r=await fetch('https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&json=1&action=process&page_size=30&search_terms='+encodeURIComponent(q)+'&fields='+FIELDS);
+    if(!r.ok)throw r.status;
+    list=((await r.json()).products||[]).map(fromOFF).filter(Boolean);
+  }catch(e){
+    const r=await fetch('https://search.openfoodfacts.org/search?q='+encodeURIComponent(q)+'&page_size=30&langs=en&fields='+FIELDS);
     if(!r.ok)throw new Error('status '+r.status);
-    const j=await r.json();
-    return (j.products||[]).map(fromOFF).filter(Boolean);
+    list=((await r.json()).hits||[]).map(fromOFF).filter(Boolean);
   }
+  // entries whose name is only the brand say nothing about the product: keep them last
+  const vague=f=>!f.b||f.n.toLowerCase()===f.b.toLowerCase();
+  return [...list.filter(f=>!vague(f)),...list.filter(vague)];
 }
 let bHits=[];
 function showBrands(list,msg){
