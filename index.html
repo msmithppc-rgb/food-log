@@ -101,9 +101,9 @@ ul{list-style:none;margin:0;padding:0}
   <section id="recipe" class="recipe" hidden>
     <h2 id="rtitle">New recipe</h2>
     <div class="amt"><div><label for="rname">Recipe name</label><input id="rname" type="text" placeholder="e.g. Chili" autocomplete="off"></div><div><label for="rserv">Makes how many servings</label><input id="rserv" type="number" inputmode="decimal" min="0.5" step="any" value="4"></div></div>
-    <h2>Ingredients <span id="rcount"></span></h2><p class="note" style="margin:0">Numbers below are per serving.</p><ul id="ritems"></ul>
+    <h2>Ingredients <span id="rcount"></span></h2><ul id="ritems"></ul>
     <p class="note">Search above to add each ingredient with its amount.</p>
-    <div class="calc"><div><b id="rk">0</b><span>Cal each</span></div><div><b id="rp">0</b><span>Protein g</span></div><div><b id="rc">0</b><span>Carbs g</span></div><div><b id="rf">0</b><span>Fat g</span></div></div>
+    <h2>Each serving</h2><div class="calc" style="margin-top:4px"><div><b id="rk">0</b><span>Calories</span></div><div><b id="rp">0</b><span>Protein g</span></div><div><b id="rc">0</b><span>Carbs g</span></div><div><b id="rf">0</b><span>Fat g</span></div></div>
     <div class="acts"><button class="btn" id="rdel" hidden>Delete</button><button class="btn" id="rcancel">Cancel</button><button class="btn go" id="rsave">Save recipe</button></div>
   </section>
   <section id="logsec"><h2>Eaten this day</h2><ul id="log"></ul></section>
