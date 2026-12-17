@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Food log</title>
+<meta name="theme-color" content="#d9412b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#151312);--ink:light-dark(#1c1917,#f3eeea);--mute:light-dark(#6b625c,#a89f98);--line:light-dark(#ece6e1,#2c2724);--card:light-dark(#faf6f3,#1f1b19);--red:#d9412b;--redd:light-dark(#b8321f,#e8573f);--p:#2f6fdc;--c:#e3a21a;--f:#8a4fd1}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--p);outline-offset:2px}
+header{background:var(--red);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 20px}
+.wrap{max-width:640px;margin:0 auto}
+.day{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.day button{background:#ffffff22;border:0;border-radius:12px;width:44px;height:44px;font-size:22px;color:#fff}
+.day button:disabled{opacity:.3}
+#dlabel{font-weight:600;font-size:17px;text-align:center;background:none;border:0;color:#fff;flex:1;height:44px}
+.kcal{text-align:center;margin:8px 0 14px}
+#kcal{font-size:64px;font-weight:800;line-height:1;letter-spacing:-1px}
+.kcal small{display:block;font-size:15px;opacity:.85}
+.macros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.m{background:#fff;color:#1c1917;border-radius:14px;padding:10px 12px}
+.m b{display:block;font-size:24px;font-weight:800;line-height:1.1}
+.m span{font-size:13px;color:#6b625c;display:flex;align-items:center;gap:6px}
+.m i{width:9px;height:9px;border-radius:50%;display:inline-block}
+main{padding:0 16px calc(24px + env(safe-area-inset-bottom))}
+.search{position:sticky;top:0;z-index:2;background:var(--bg);padding:12px 0 8px}
+#q{width:100%;height:52px;border-radius:14px;border:2px solid var(--line);background:var(--card);padding:0 16px;font-size:17px}
+#q:focus{border-color:var(--red);outline:0}
+h2{font-size:15px;font-weight:600;color:var(--mute);margin:18px 0 6px}
+ul{list-style:none;margin:0;padding:0}
+.row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 2px;min-height:56px}
+.row .nm{flex:1;font-size:16px;line-height:1.3}
+.row .sub{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+.row .k{font-weight:800;font-size:17px;white-space:nowrap}
+.row .k small{font-weight:400;color:var(--mute);font-size:13px}
+.empty{color:var(--mute);padding:12px 2px;margin:0}
+.nudge{background:light-dark(#fff1e8,#3a2119);border-radius:14px;padding:12px 14px;margin:14px 0 0;display:flex;gap:12px;align-items:center}
+.nudge p{margin:0;flex:1;font-size:15px}
+.btn{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600;padding:0 16px}
+.btn.go{background:var(--red);border-color:var(--red);color:#fff}
+.backup{border-top:1px solid var(--line);margin-top:28px;padding-top:6px}
+.backup .acts{display:flex;gap:10px;flex-wrap:wrap}
+.note{font-size:13px;color:var(--mute);margin:14px 0}
+/* sheet */
+.veil{position:fixed;inset:0;background:#0007;display:none;z-index:9;align-items:flex-end;justify-content:center}
+.veil.on{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:640px;border-radius:22px 22px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.sheet h3{margin:0 0 4px;font-size:20px;line-height:1.25}
+.sheet .per{color:var(--mute);font-size:14px;margin:0 0 16px}
+.amt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:10px}
+.amt label{font-size:13px;color:var(--mute);display:block;margin-bottom:4px}
+.amt input,.amt select{width:100%;height:52px;border-radius:12px;border:2px solid var(--line);background:var(--card);padding:0 12px;font-size:17px}
+.steps{display:flex;gap:8px;margin:10px 0 0}
+.steps button{flex:1;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.calc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:18px 0;text-align:center}
+.calc div{background:var(--card);border-radius:12px;padding:8px 4px}
+.calc b{display:block;font-size:20px;font-weight:800}
+.calc span{font-size:12px;color:var(--mute)}
+.sheet .acts{display:flex;gap:10px}
+.sheet .acts button{flex:1;height:52px;border-radius:14px;border:0;font-weight:800;font-size:17px}
+.sheet .acts .go{background:var(--red);color:#fff}
+.ghost{background:var(--card)!important;border:1px solid var(--line)!important}
+.del{background:none;color:var(--redd);flex:0 0 auto!important;padding:0 14px}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1c1917;color:#fff;border-radius:14px;padding:10px 10px 10px 16px;display:none;align-items:center;gap:12px;z-index:10;max-width:92vw}
+.toast.on{display:flex}
+.toast button{background:#ffffff22;border:0;color:#fff;border-radius:10px;height:40px;padding:0 14px;font-weight:600}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="day"><button id="prev" aria-label="Previous day">‹</button><button id="dlabel">Today</button><button id="next" aria-label="Next day">›</button></div>
+  <div class="kcal"><span id="kcal">0</span><small>calories</small></div>
+  <div class="macros">
+    <div class="m"><b id="tp">0 g</b><span><i style="background:var(--p)"></i>Protein</span></div>
+    <div class="m"><b id="tc">0 g</b><span><i style="background:var(--c)"></i>Carbs</span></div>
+    <div class="m"><b id="tf">0 g</b><span><i style="background:var(--f)"></i>Fat</span></div>
+  </div>
+</div></header>
+<main class="wrap">
+  <div id="nudge" class="nudge" hidden><p id="nudgetxt"></p><button class="btn go" id="nudgebtn">Back up</button></div>
+  <div class="search"><input id="q" type="search" placeholder="Search foods or brands, e.g. Chobani" autocomplete="off" enterkeyhint="search" aria-label="Search foods"></div>
+  <div id="results" hidden>
+    <section><h2 id="bhead">Brands and packaged foods</h2><ul id="blist"></ul></section>
+    <section><h2 id="rhead">Basic foods (USDA)</h2><ul id="rlist"></ul></section>
+  </div>
+  <section id="logsec"><h2>Eaten this day</h2><ul id="log"></ul></section>
+  <section id="recsec" hidden><h2>Recent foods</h2><ul id="recent"></ul></section>
+  <section class="backup">
+    <h2>Backup</h2>
+    <p class="note" id="bkinfo">Your log lives on this phone only.</p>
+    <div class="acts"><button class="btn go" id="bkbtn">Back up now</button><button class="btn" id="rsbtn">Restore from file</button><input type="file" id="rsfile" accept=".json,application/json" hidden></div>
+    <p class="note">Back up saves one file. On Android, choose Drive in the share menu to keep it in Google Drive. Restore replaces what is on this phone with the file.</p>
+    <p class="note">Brand-name foods from Open Food Facts (open, crowd-sourced, so check the label if a number looks off). Basic foods from the USDA nutrient database (SR28).</p>
+  </section>
+</main>
+
+<div class="veil" id="veil"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sname">
+  <h3 id="sname"></h3><p class="per" id="sper"></p>
+  <div class="amt">
+    <div><label for="qty">Amount</label><input id="qty" type="number" inputmode="decimal" min="0" step="any" value="1"></div>
+    <div><label for="unit">Unit</label><select id="unit"></select></div>
+  </div>
+  <div class="steps"><button data-s="0.5">½</button><button data-s="1">1</button><button data-s="1.5">1½</button><button data-s="2">2</button></div>
+  <div class="calc">
+    <div><b id="ck">0</b><span>Calories</span></div><div><b id="cp">0</b><span>Protein g</span></div><div><b id="cc">0</b><span>Carbs g</span></div><div><b id="cf">0</b><span>Fat g</span></div>
+  </div>
+  <div class="acts"><button class="del" id="sdel" hidden>Remove</button><button class="ghost" id="scancel">Cancel</button><button class="go" id="sok">Add</button></div>
+</div></div>
+<div class="toast" id="toast"><span id="tmsg"></span><button id="tundo">Undo</button></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const r1=x=>Math.round(x*10)/10;
+
+/* ---------- data: one object in localStorage, same shape as the backup file ----------
+   {v:1, days:{'YYYY-MM-DD':[entry]}, recent:[food], lastBackup:ms}
+   food  = {n,b,k,p,c,f (per 100 g), por:[[label,grams]], src:'usda'|'off', code}
+   entry = {id,t,qty,unit,g,kcal,p,c,f,food} */
+const KEY='foodlog.v1';
+let D;
+try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!D||typeof D!=='object')D={v:1,days:{},recent:[],lastBackup:0};
+D.days||={};D.recent||=[];
+try{navigator.storage?.persist?.()}catch(e){}
+function store(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast('Could not save on this phone. Storage may be full.')}renderBackup()}
+
+let USDA=null, day=new Date(), editing=null, cur=null, undoFn=null, toastT=0;
+const entries=()=>D.days[ymd(day)]||[];
+
+/* ---------- render ---------- */
+function render(){
+  const today=ymd(new Date()), id=ymd(day);
+  const diff=Math.round((new Date(id)-new Date(today))/864e5);
+  $('dlabel').textContent=diff===0?'Today':diff===-1?'Yesterday':day.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+  $('next').disabled=diff>=0;
+  const E=entries();
+  const T=E.reduce((a,e)=>(a.k+=e.kcal,a.p+=e.p,a.c+=e.c,a.f+=e.f,a),{k:0,p:0,c:0,f:0});
+  $('kcal').textContent=Math.round(T.k).toLocaleString();
+  $('tp').textContent=Math.round(T.p)+' g';$('tc').textContent=Math.round(T.c)+' g';$('tf').textContent=Math.round(T.f)+' g';
+  $('log').innerHTML=E.length?E.map((e,i)=>`<li><button class="row" data-e="${i}"><span class="nm">${esc(label(e.food))}<span class="sub">${esc(fmtAmt(e))} · P ${Math.round(e.p)} · C ${Math.round(e.c)} · F ${Math.round(e.f)}</span></span><span class="k">${Math.round(e.kcal)} <small>cal</small></span></button></li>`).join(''):'<li><p class="empty">Nothing logged yet. Search above to add a food.</p></li>';
+  renderRecent();renderBackup();
+}
+const label=f=>f.b?f.n+' · '+f.b:f.n;
+function fmtAmt(e){return e.unit==='g'?r1(e.qty)+' g':`${r1(e.qty)} × ${e.unit} (${Math.round(e.g)} g)`}
+function foodRow(f,attr){
+  const pr=f.por[0]||['100 g',100];
+  return `<li><button class="row" ${attr}><span class="nm">${esc(f.n)}<span class="sub">${f.b?esc(f.b)+' · ':''}per ${esc(pr[0])} · P ${r1(f.p*pr[1]/100)} · C ${r1(f.c*pr[1]/100)} · F ${r1(f.f*pr[1]/100)}</span></span><span class="k">${Math.round(f.k*pr[1]/100)} <small>cal</small></span></button></li>`;
+}
+function renderRecent(){
+  const show=!$('q').value.trim()&&D.recent.length;
+  $('recsec').hidden=!show;
+  if(show)$('recent').innerHTML=D.recent.map((f,i)=>foodRow(f,`data-r="${i}"`)).join('');
+}
+function renderBackup(){
+  const n=Object.values(D.days).reduce((a,d)=>a+d.length,0);
+  const days=D.lastBackup?Math.floor((Date.now()-D.lastBackup)/864e5):null;
+  $('bkinfo').textContent=D.lastBackup?`Last backup: ${new Date(D.lastBackup).toLocaleDateString(undefined,{month:'short',day:'numeric'})} (${days===0?'today':days===1?'yesterday':days+' days ago'}).`:'Not backed up yet. Your log lives on this phone only.';
+  const due=n>0&&(days===null?n>=5:days>=7);
+  $('nudge').hidden=!due;
+  if(due)$('nudgetxt').textContent=days===null?'You have not backed up yet. It takes a few seconds.':`Last backup was ${days} days ago.`;
+}
+
+/* ---------- local USDA search ---------- */
+let LOW=null;
+function searchLocal(q){
+  const words=q.toLowerCase().split(/[\s,]+/).filter(Boolean).map(w=>w.length>3?w.replace(/(es|s)$/,''):w);
+  if(!words.length||!USDA)return [];
+  if(!LOW)LOW=USDA.map(f=>f[0].toLowerCase());
+  const hits=[];
+  for(let i=0;i<USDA.length;i++){
+    const s=LOW[i];
+    if(!words.every(w=>s.includes(w)))continue;
+    const head=s.split(',')[0].trim();
+    let score=s.length/60;
+    words.forEach(w=>{const x=w.replace(/[^a-z0-9]/g,'');if(new RegExp('\\b'+x+'(s|es)?\\b').test(s))score-=2;else if(new RegExp('\\b'+x).test(s))score-=1});
+    if(words.some(w=>head===w||head===w+'s'||head===w+'es'))score-=3;
+    if(/[A-Z]{3,}/.test(USDA[i][0]))score+=2.5;
+    if(/dried|dehydrated|powder|dry mix|frozen|canned|babyfood|baby food|imitation|fast food|restaurant|alaska native|navajo|hopi|apache/.test(s))score+=1.5;
+    if(/meat only|whole|cooked|roasted|boiled|fresh|plain/.test(s))score-=0.7;
+    if(/yolk|white|substitute/.test(s)&&!words.some(w=>/yolk|white/.test(w)))score+=1;
+    hits.push([score,i]);
+  }
+  return hits.sort((a,b)=>a[0]-b[0]).slice(0,25).map(h=>{const f=USDA[h[1]];return{n:f[0],k:f[1],p:f[2],c:f[3],f:f[4],por:f[5],src:'usda'}});
+}
+
+/* ---------- online brand search (Open Food Facts) ----------
+   Their search allows about 10 requests a minute, so it waits for a pause in typing,
+   keeps at least 6 s between calls and remembers answers. */
+const cache=new Map();let lastCall=0,bTimer=0,bSeq=0;
+function num(x){const v=parseFloat(x);return isFinite(v)?v:null}
+function fromOFF(h){
+  const n=h.nutriments||{};
+  let sq=num(h.serving_quantity);
+  const per=(key)=>{let v=num(n[key+'_100g']);if(v==null&&sq&&num(n[key+'_serving'])!=null)v=num(n[key+'_serving'])/sq*100;return v};
+  let k=per('energy-kcal');
+  if(k==null){const kj=per('energy');if(kj!=null)k=kj/4.184}
+  const p=per('proteins'),c=per('carbohydrates'),f=per('fat');
+  if(k==null||p==null||c==null||f==null)return null;
+  const name=(h.product_name_en||h.product_name||'').trim();if(!name)return null;
+  const brands=Array.isArray(h.brands)?h.brands.join(', '):(h.brands||'');
+  const por=[];
+  if(sq&&sq>0)por.push([h.serving_size?String(h.serving_size).trim():Math.round(sq)+' g',r1(sq)]);
+  if(num(h.product_quantity)>0&&(!sq||Math.abs(num(h.product_quantity)-sq)>1))por.push(['whole package',r1(num(h.product_quantity))]);
+  return{n:name,b:brands.split(',')[0].trim(),k:r1(k),p:r1(p),c:r1(c),f:r1(f),por,src:'off',code:String(h.code||'')};
+}
+const FIELDS='code,product_name,product_name_en,brands,nutriments,serving_size,serving_quantity,product_quantity';
+async function offSearch(q){
+  // newer search service first, older endpoint as a fallback
+  try{
+    const r=await fetch('https://search.openfoodfacts.org/search?q='+encodeURIComponent(q)+'&page_size=30&langs=en&fields='+FIELDS);
+    if(!r.ok)throw r.status;
+    const j=await r.json();
+    return (j.hits||[]).map(fromOFF).filter(Boolean);
+  }catch(e){
+    const r=await fetch('https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&json=1&action=process&page_size=30&search_terms='+encodeURIComponent(q)+'&fields='+FIELDS);
+    if(!r.ok)throw new Error('status '+r.status);
+    const j=await r.json();
+    return (j.products||[]).map(fromOFF).filter(Boolean);
+  }
+}
+let bHits=[];
+function showBrands(list,msg){
+  bHits=list||[];
+  $('bhead').textContent=msg||('Brands and packaged foods'+(bHits.length?'':''));
+  $('blist').innerHTML=bHits.length?bHits.slice(0,20).map((f,i)=>foodRow(f,`data-b="${i}"`)).join(''):'';
+}
+function queueBrand(q,now){
+  clearTimeout(bTimer);
+  const key=q.toLowerCase();
+  if(key.length<3){showBrands([],'Brands and packaged foods');$('blist').innerHTML='<li><p class="empty">Type at least 3 letters to search brands.</p></li>';return}
+  if(cache.has(key)){const c=cache.get(key);showBrands(c,c.length?'Brands and packaged foods':'Brands and packaged foods: no matches');return}
+  if(!navigator.onLine){showBrands([]);$('blist').innerHTML='<li><p class="empty">Offline. Brand search needs a connection.</p></li>';return}
+  showBrands([]);$('blist').innerHTML='<li><p class="empty">Searching brands…</p></li>';
+  const wait=Math.max(now?0:900,lastCall+6000-Date.now());
+  bTimer=setTimeout(async()=>{
+    const seq=++bSeq;lastCall=Date.now();
+    try{
+      const res=await offSearch(q);cache.set(key,res);
+      if(seq===bSeq&&$('q').value.trim().toLowerCase()===key)showBrands(res,res.length?'Brands and packaged foods':'Brands and packaged foods: no matches');
+    }catch(e){
+      if(seq===bSeq){showBrands([]);$('blist').innerHTML='<li><p class="empty">Brand search is not answering right now. Try again in a minute.</p></li>'}
+    }
+  },wait);
+}
+
+let lHits=[];
+function doSearch(now){
+  const q=$('q').value.trim();
+  $('results').hidden=!q;$('logsec').hidden=!!q;
+  renderRecent();
+  if(!q){clearTimeout(bTimer);return}
+  queueBrand(q,now);
+  if(!USDA){$('rlist').innerHTML='<li><p class="empty">Loading food list…</p></li>';return}
+  lHits=searchLocal(q);
+  $('rhead').textContent=lHits.length?'Basic foods (USDA)':'Basic foods (USDA): no matches';
+  $('rlist').innerHTML=lHits.map((f,i)=>foodRow(f,`data-h="${i}"`)).join('');
+}
+$('q').addEventListener('input',()=>doSearch(false));
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();doSearch(true);$('q').blur()}});
+
+/* ---------- add / edit sheet ---------- */
+function openSheet(food,entry){
+  cur=food;editing=entry??null;
+  $('sname').textContent=label(food);
+  $('sper').textContent=`Per 100 g: ${Math.round(food.k)} cal · P ${food.p} g · C ${food.c} g · F ${food.f} g`;
+  const opts=(food.por||[]).map(p=>[p[0],p[1]]).concat([['g',1]]);
+  $('unit').innerHTML=opts.map((o,i)=>`<option value="${i}">${o[0]==='g'?'grams':esc(o[0])+' ('+o[1]+' g)'}</option>`).join('');
+  $('unit')._opts=opts;
+  if(entry){const i=opts.findIndex(o=>o[0]===entry.unit);$('unit').value=i<0?opts.length-1:i;$('qty').value=entry.qty}
+  else{$('unit').value=0;$('qty').value=opts[0][0]==='g'?100:1}
+  $('sok').textContent=entry?'Save':'Add';$('sdel').hidden=!entry;
+  $('veil').classList.add('on');calc();
+}
+$('unit').addEventListener('change',()=>{$('qty').value=$('unit')._opts[$('unit').value][0]==='g'?100:1;calc()});
+function amount(){const o=$('unit')._opts[$('unit').value];const q=parseFloat($('qty').value)||0;return{unit:o[0],qty:q,g:q*o[1]}}
+function calc(){const a=amount(),f=cur,m=a.g/100;$('ck').textContent=Math.round(f.k*m);$('cp').textContent=r1(f.p*m);$('cc').textContent=r1(f.c*m);$('cf').textContent=r1(f.f*m)}
+$('qty').addEventListener('input',calc);
+document.querySelector('.steps').addEventListener('click',e=>{const s=e.target.dataset.s;if(!s)return;const a=amount();$('qty').value=a.unit==='g'?100*s:s;calc()});
+function closeSheet(){$('veil').classList.remove('on');cur=null;editing=null}
+$('scancel').onclick=closeSheet;
+$('veil').addEventListener('click',e=>{if(e.target===$('veil'))closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+$('sok').onclick=()=>{
+  const a=amount();if(!(a.g>0))return;
+  const f=cur,m=a.g/100,id=ymd(day);
+  const e={id:editing?.id||Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:editing?.t||Date.now(),unit:a.unit,qty:a.qty,g:r1(a.g),kcal:r1(f.k*m),p:r1(f.p*m),c:r1(f.c*m),f:r1(f.f*m),food:f};
+  const before=entries().slice();
+  D.days[id]=editing?before.map(x=>x.id===e.id?e:x):[...before,e];
+  const same=x=>x.src===f.src&&(f.code?x.code===f.code:x.n===f.n);
+  D.recent=[f,...D.recent.filter(x=>!same(x))].slice(0,15);
+  commit(id,before,editing?'Updated':'Added '+Math.round(e.kcal)+' cal');
+  closeSheet();$('q').value='';doSearch();
+};
+$('sdel').onclick=()=>{const id=ymd(day),before=entries().slice();D.days[id]=before.filter(x=>x.id!==editing.id);commit(id,before,'Removed');closeSheet()};
+function commit(id,before,msg){
+  if(!D.days[id].length)delete D.days[id];
+  store();render();
+  toast(msg,()=>{if(before.length)D.days[id]=before;else delete D.days[id];store();render()});
+}
+function toast(msg,undo){
+  undoFn=undo||null;$('tundo').hidden=!undo;$('tmsg').textContent=msg;$('toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),5000);
+}
+$('tundo').onclick=()=>{undoFn&&undoFn();undoFn=null;$('toast').classList.remove('on')};
+
+/* ---------- taps ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.row');if(!b)return;
+  const d=b.dataset;
+  if(d.h!=null)openSheet(lHits[d.h]);
+  else if(d.b!=null)openSheet(bHits[d.b]);
+  else if(d.r!=null)openSheet(D.recent[d.r]);
+  else if(d.e!=null){const en=entries()[d.e];openSheet(en.food,en)}
+});
+$('prev').onclick=()=>{day=new Date(day.getFullYear(),day.getMonth(),day.getDate()-1);render()};
+$('next').onclick=()=>{day=new Date(day.getFullYear(),day.getMonth(),day.getDate()+1);render()};
+$('dlabel').onclick=()=>{day=new Date();render()};
+
+/* ---------- backup and restore ---------- */
+async function backup(){
+  const name='food-log-backup-'+ymd(new Date())+'.json';
+  const blob=new Blob([JSON.stringify(D)],{type:'application/json'});
+  const file=new File([blob],name,{type:'application/json'});
+  try{
+    if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:name});}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+    D.lastBackup=Date.now();store();toast('Backup file made');
+  }catch(e){if(e?.name!=='AbortError')toast('Backup did not finish. Try again.')}
+}
+$('bkbtn').onclick=backup;$('nudgebtn').onclick=backup;
+$('rsbtn').onclick=()=>$('rsfile').click();
+$('rsfile').onchange=async()=>{
+  const f=$('rsfile').files[0];$('rsfile').value='';if(!f)return;
+  try{
+    const x=JSON.parse(await f.text());
+    if(!x||typeof x.days!=='object')throw 0;
+    const old=D;D={v:1,days:x.days,recent:x.recent||[],lastBackup:x.lastBackup||Date.now()};store();render();
+    toast('Restored '+Object.keys(D.days).length+' days',()=>{D=old;store();render()});
+  }catch(e){toast('That file is not a food log backup.')}
+};
+
+/* ---------- boot ---------- */
+render();
+fetch('foods.json').then(r=>r.json()).then(d=>{USDA=d;LOW=null;doSearch()}).catch(()=>{$('rlist').innerHTML='<li><p class="empty">Food list failed to load. Check your connection and reopen.</p></li>'});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+}
+</script>
+</body>
+</html>
