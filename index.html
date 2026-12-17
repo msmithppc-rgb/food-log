@@ -51,6 +51,10 @@ ul{list-style:none;margin:0;padding:0}
 .backup{border-top:1px solid var(--line);margin-top:28px;padding-top:6px}
 .backup .acts{display:flex;gap:10px;flex-wrap:wrap}
 .note{font-size:13px;color:var(--mute);margin:14px 0}
+.recipe{background:var(--card);border-radius:16px;padding:4px 14px 14px;margin-top:6px}
+.recipe .calc div{background:var(--bg)}
+.recipe .acts{display:flex;gap:10px;flex-wrap:wrap}.recipe .acts .go{flex:1}
+.recipe input{background:var(--bg)!important}
 /* sheet */
 .veil{position:fixed;inset:0;background:#0007;display:none;z-index:9;align-items:flex-end;justify-content:center}
 .veil.on{display:flex}
@@ -90,10 +94,20 @@ ul{list-style:none;margin:0;padding:0}
   <div id="nudge" class="nudge" hidden><p id="nudgetxt"></p><button class="btn go" id="nudgebtn">Back up</button></div>
   <div class="search"><input id="q" type="search" placeholder="Search foods or brands, e.g. Chobani" autocomplete="off" enterkeyhint="search" aria-label="Search foods"></div>
   <div id="results" hidden>
+    <section id="myrec" hidden><h2>Your recipes</h2><ul id="mylist"></ul></section>
     <section><h2 id="bhead">Brands and packaged foods</h2><ul id="blist"></ul></section>
     <section><h2 id="rhead">Basic foods (USDA)</h2><ul id="rlist"></ul></section>
   </div>
+  <section id="recipe" class="recipe" hidden>
+    <h2 id="rtitle">New recipe</h2>
+    <div class="amt"><div><label for="rname">Recipe name</label><input id="rname" type="text" placeholder="e.g. Chili" autocomplete="off"></div><div><label for="rserv">Makes how many servings</label><input id="rserv" type="number" inputmode="decimal" min="0.5" step="any" value="4"></div></div>
+    <h2>Ingredients <span id="rcount"></span></h2><p class="note" style="margin:0">Numbers below are per serving.</p><ul id="ritems"></ul>
+    <p class="note">Search above to add each ingredient with its amount.</p>
+    <div class="calc"><div><b id="rk">0</b><span>Cal each</span></div><div><b id="rp">0</b><span>Protein g</span></div><div><b id="rc">0</b><span>Carbs g</span></div><div><b id="rf">0</b><span>Fat g</span></div></div>
+    <div class="acts"><button class="btn" id="rdel" hidden>Delete</button><button class="btn" id="rcancel">Cancel</button><button class="btn go" id="rsave">Save recipe</button></div>
+  </section>
   <section id="logsec"><h2>Eaten this day</h2><ul id="log"></ul></section>
+  <section id="recipesec"><h2>Your recipes</h2><ul id="recipes"></ul><button class="btn" id="rnew" style="margin-top:10px">+ New recipe</button></section>
   <section id="recsec" hidden><h2>Recent foods</h2><ul id="recent"></ul></section>
   <section class="backup">
     <h2>Backup</h2>
@@ -114,7 +128,7 @@ ul{list-style:none;margin:0;padding:0}
   <div class="calc">
     <div><b id="ck">0</b><span>Calories</span></div><div><b id="cp">0</b><span>Protein g</span></div><div><b id="cc">0</b><span>Carbs g</span></div><div><b id="cf">0</b><span>Fat g</span></div>
   </div>
-  <div class="acts"><button class="del" id="sdel" hidden>Remove</button><button class="ghost" id="scancel">Cancel</button><button class="go" id="sok">Add</button></div>
+  <div class="acts"><button class="del" id="sedit" hidden>Edit recipe</button><button class="del" id="sdel" hidden>Remove</button><button class="ghost" id="scancel">Cancel</button><button class="go" id="sok">Add</button></div>
 </div></div>
 <div class="toast" id="toast"><span id="tmsg"></span><button id="tundo">Undo</button></div>
 
@@ -126,14 +140,15 @@ const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const r1=x=>Math.round(x*10)/10;
 
 /* ---------- data: one object in localStorage, same shape as the backup file ----------
-   {v:1, days:{'YYYY-MM-DD':[entry]}, recent:[food], lastBackup:ms}
+   {v:1, days:{'YYYY-MM-DD':[entry]}, recent:[food], recipes:[recipe], lastBackup:ms}
+   recipe = {id,name,servings,items:[{food,unit,qty,g}]}
    food  = {n,b,k,p,c,f (per 100 g), por:[[label,grams]], src:'usda'|'off', code}
    entry = {id,t,qty,unit,g,kcal,p,c,f,food} */
 const KEY='foodlog.v1';
 let D;
 try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!D||typeof D!=='object')D={v:1,days:{},recent:[],lastBackup:0};
-D.days||={};D.recent||=[];
+D.days||={};D.recent||=[];D.recipes||=[];
 try{navigator.storage?.persist?.()}catch(e){}
 function store(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast('Could not save on this phone. Storage may be full.')}renderBackup()}
 
@@ -151,7 +166,7 @@ function render(){
   $('kcal').textContent=Math.round(T.k).toLocaleString();
   $('tp').textContent=Math.round(T.p)+' g';$('tc').textContent=Math.round(T.c)+' g';$('tf').textContent=Math.round(T.f)+' g';
   $('log').innerHTML=E.length?E.map((e,i)=>`<li><button class="row" data-e="${i}"><span class="nm">${esc(label(e.food))}<span class="sub">${esc(fmtAmt(e))} · P ${Math.round(e.p)} · C ${Math.round(e.c)} · F ${Math.round(e.f)}</span></span><span class="k">${Math.round(e.kcal)} <small>cal</small></span></button></li>`).join(''):'<li><p class="empty">Nothing logged yet. Search above to add a food.</p></li>';
-  renderRecent();renderBackup();
+  renderRecent();renderRecipes();renderBackup();
 }
 const label=f=>f.b?f.n+' · '+f.b:f.n;
 function fmtAmt(e){return e.unit==='g'?r1(e.qty)+' g':`${r1(e.qty)} × ${e.unit} (${Math.round(e.g)} g)`}
@@ -258,9 +273,12 @@ function queueBrand(q,now){
 let lHits=[];
 function doSearch(now){
   const q=$('q').value.trim();
-  $('results').hidden=!q;$('logsec').hidden=!!q;
-  renderRecent();
+  $('results').hidden=!q;$('logsec').hidden=!!q||!!draft;
+  renderRecent();renderRecipes();
   if(!q){clearTimeout(bTimer);return}
+  const ql=q.toLowerCase(),mine=draft?[]:D.recipes.filter(r=>r.name.toLowerCase().includes(ql));
+  $('myrec').hidden=!mine.length;
+  $('mylist').innerHTML=mine.map(r=>foodRow(recipeFood(r),`data-rc="${D.recipes.indexOf(r)}"`)).join('');
   queueBrand(q,now);
   if(!USDA){$('rlist').innerHTML='<li><p class="empty">Loading food list…</p></li>';return}
   lHits=searchLocal(q);
@@ -280,7 +298,8 @@ function openSheet(food,entry){
   $('unit')._opts=opts;
   if(entry){const i=opts.findIndex(o=>o[0]===entry.unit);$('unit').value=i<0?opts.length-1:i;$('qty').value=entry.qty}
   else{$('unit').value=0;$('qty').value=opts[0][0]==='g'?100:1}
-  $('sok').textContent=entry?'Save':'Add';$('sdel').hidden=!entry;
+  $('sok').textContent=entry?'Save':draft?'Add to recipe':'Add';$('sdel').hidden=!entry;
+  $('sedit').hidden=!(food.src==='recipe'&&!entry&&!draft&&D.recipes.some(r=>r.id===food.code));
   $('veil').classList.add('on');calc();
 }
 $('unit').addEventListener('change',()=>{$('qty').value=$('unit')._opts[$('unit').value][0]==='g'?100:1;calc()});
@@ -294,16 +313,21 @@ $('veil').addEventListener('click',e=>{if(e.target===$('veil'))closeSheet()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 $('sok').onclick=()=>{
   const a=amount();if(!(a.g>0))return;
+  if(draft){
+    const it={food:cur,unit:a.unit,qty:a.qty,g:r1(a.g)};
+    if(editing)draft.items[editing.idx]=it;else draft.items.push(it);
+    closeSheet();$('q').value='';doSearch();renderDraft();return;
+  }
   const f=cur,m=a.g/100,id=ymd(day);
   const e={id:editing?.id||Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:editing?.t||Date.now(),unit:a.unit,qty:a.qty,g:r1(a.g),kcal:r1(f.k*m),p:r1(f.p*m),c:r1(f.c*m),f:r1(f.f*m),food:f};
   const before=entries().slice();
   D.days[id]=editing?before.map(x=>x.id===e.id?e:x):[...before,e];
   const same=x=>x.src===f.src&&(f.code?x.code===f.code:x.n===f.n);
-  D.recent=[f,...D.recent.filter(x=>!same(x))].slice(0,15);
+  if(f.src!=='recipe')D.recent=[f,...D.recent.filter(x=>!same(x))].slice(0,15);
   commit(id,before,editing?'Updated':'Added '+Math.round(e.kcal)+' cal');
   closeSheet();$('q').value='';doSearch();
 };
-$('sdel').onclick=()=>{const id=ymd(day),before=entries().slice();D.days[id]=before.filter(x=>x.id!==editing.id);commit(id,before,'Removed');closeSheet()};
+$('sdel').onclick=()=>{if(draft){draft.items.splice(editing.idx,1);closeSheet();renderDraft();return}const id=ymd(day),before=entries().slice();D.days[id]=before.filter(x=>x.id!==editing.id);commit(id,before,'Removed');closeSheet()};
 function commit(id,before,msg){
   if(!D.days[id].length)delete D.days[id];
   store();render();
@@ -314,6 +338,58 @@ function toast(msg,undo){
 }
 $('tundo').onclick=()=>{undoFn&&undoFn();undoFn=null;$('toast').classList.remove('on')};
 
+/* ---------- recipes ----------
+   A recipe becomes a food: its totals spread over its total weight (per 100 g),
+   with "1 serving" = total weight / servings. Logged entries keep a copy, so editing
+   a recipe later changes future logs only. */
+let draft=null;
+function totals(items){return items.reduce((a,it)=>{const m=it.g/100;a.g+=it.g;a.k+=it.food.k*m;a.p+=it.food.p*m;a.c+=it.food.c*m;a.f+=it.food.f*m;return a},{g:0,k:0,p:0,c:0,f:0})}
+function recipeFood(r){
+  const T=totals(r.items),g=T.g||1,sv=r.servings>0?r.servings:1;
+  return{n:r.name,b:'Recipe',k:r1(T.k/g*100),p:r1(T.p/g*100),c:r1(T.c/g*100),f:r1(T.f/g*100),por:[['1 serving',r1(g/sv)]],src:'recipe',code:r.id};
+}
+function renderRecipes(){
+  const show=!draft&&!$('q').value.trim();
+  $('recipesec').hidden=!show;
+  if(show)$('recipes').innerHTML=D.recipes.length?D.recipes.map((r,i)=>foodRow(recipeFood(r),`data-rc="${i}"`)).join(''):'<li><p class="empty">No recipes yet. Make one once, then log a serving with one tap.</p></li>';
+}
+function openRecipe(r){
+  draft=r?{...r,items:r.items.slice()}:{id:'r'+Date.now().toString(36),name:'',servings:4,items:[]};
+  $('rtitle').textContent=r?'Edit recipe':'New recipe';
+  $('rname').value=draft.name;$('rserv').value=draft.servings;$('rdel').hidden=!r;
+  $('recipe').hidden=false;$('q').placeholder='Search an ingredient to add';
+  $('q').value='';doSearch();renderDraft();scrollTo({top:0});
+}
+function closeRecipe(){draft=null;$('recipe').hidden=true;$('q').placeholder='Search foods or brands, e.g. Chobani';$('q').value='';doSearch();render()}
+function renderDraft(){
+  if(!draft)return;
+  draft.name=$('rname').value;draft.servings=parseFloat($('rserv').value)||0;
+  $('rcount').textContent=draft.items.length?'('+draft.items.length+')':'';
+  $('ritems').innerHTML=draft.items.length?draft.items.map((it,i)=>`<li><button class="row" data-ri="${i}"><span class="nm">${esc(label(it.food))}<span class="sub">${esc(fmtAmt(it))}</span></span><span class="k">${Math.round(it.food.k*it.g/100)} <small>cal</small></span></button></li>`).join(''):'<li><p class="empty">No ingredients yet.</p></li>';
+  const T=totals(draft.items),sv=draft.servings>0?draft.servings:1;
+  $('rk').textContent=Math.round(T.k/sv);$('rp').textContent=r1(T.p/sv);$('rc').textContent=r1(T.c/sv);$('rf').textContent=r1(T.f/sv);
+}
+$('rname').addEventListener('input',renderDraft);$('rserv').addEventListener('input',renderDraft);
+$('rnew').onclick=()=>openRecipe(null);
+$('rcancel').onclick=closeRecipe;
+$('rsave').onclick=()=>{
+  renderDraft();
+  if(!draft.name.trim()){toast('Give the recipe a name');$('rname').focus();return}
+  if(!draft.items.length){toast('Add at least one ingredient');$('q').focus();return}
+  if(!(draft.servings>0)){toast('Servings must be more than 0');return}
+  const r={id:draft.id,name:draft.name.trim(),servings:draft.servings,items:draft.items};
+  const i=D.recipes.findIndex(x=>x.id===r.id);
+  if(i<0)D.recipes.push(r);else D.recipes[i]=r;
+  D.recipes.sort((a,b)=>a.name.localeCompare(b.name));
+  store();closeRecipe();toast('Recipe saved');
+};
+$('rdel').onclick=()=>{
+  const i=D.recipes.findIndex(x=>x.id===draft.id);if(i<0)return closeRecipe();
+  const gone=D.recipes[i];D.recipes.splice(i,1);store();closeRecipe();
+  toast('Recipe deleted',()=>{D.recipes.push(gone);D.recipes.sort((a,b)=>a.name.localeCompare(b.name));store();render()});
+};
+$('sedit').onclick=()=>{const r=D.recipes.find(x=>x.id===cur.code);closeSheet();r&&openRecipe(r)};
+
 /* ---------- taps ---------- */
 document.addEventListener('click',e=>{
   const b=e.target.closest('.row');if(!b)return;
@@ -321,6 +397,8 @@ document.addEventListener('click',e=>{
   if(d.h!=null)openSheet(lHits[d.h]);
   else if(d.b!=null)openSheet(bHits[d.b]);
   else if(d.r!=null)openSheet(D.recent[d.r]);
+  else if(d.rc!=null)openSheet(recipeFood(D.recipes[d.rc]));
+  else if(d.ri!=null){const it=draft.items[d.ri];openSheet(it.food,{...it,idx:+d.ri})}
   else if(d.e!=null){const en=entries()[d.e];openSheet(en.food,en)}
 });
 $('prev').onclick=()=>{day=new Date(day.getFullYear(),day.getMonth(),day.getDate()-1);render()};
@@ -345,7 +423,7 @@ $('rsfile').onchange=async()=>{
   try{
     const x=JSON.parse(await f.text());
     if(!x||typeof x.days!=='object')throw 0;
-    const old=D;D={v:1,days:x.days,recent:x.recent||[],lastBackup:x.lastBackup||Date.now()};store();render();
+    const old=D;D={v:1,days:x.days,recent:x.recent||[],recipes:x.recipes||[],lastBackup:x.lastBackup||Date.now()};store();render();
     toast('Restored '+Object.keys(D.days).length+' days',()=>{D=old;store();render()});
   }catch(e){toast('That file is not a food log backup.')}
 };
